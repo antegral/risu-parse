@@ -1,0 +1,33 @@
+{
+  "name": "Test Preset",
+  "apiType": "openai",
+  "aiModel": "gpt-4",
+  "mainPrompt": "You are a helpful AI assistant. Always be polite and informative.",
+  "jailbreak": "",
+  "globalNote": "This is a test preset.",
+  "temperature": 80,
+  "maxContext": 4000,
+  "maxResponse": 500,
+  "frequencyPenalty": 70,
+  "PresensePenalty": 70,
+  "formatingOrder": [
+    "main",
+    "description",
+    "chats",
+    "jailbreak"
+  ],
+  "promptTemplate": [
+    {
+      "type": "plain",
+      "text": "System: {{main}}"
+    },
+    {
+      "type": "chat",
+      "role": "user"
+    },
+    {
+      "type": "chat",
+      "role": "assistant"
+    }
+  ]
+}

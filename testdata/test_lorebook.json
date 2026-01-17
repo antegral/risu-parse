@@ -1,0 +1,43 @@
+{
+  "type": "risu",
+  "name": "Test Lorebook",
+  "description": "A test lorebook with sample entries",
+  "data": [
+    {
+      "key": "magic, spell",
+      "secondkey": "",
+      "insertorder": 100,
+      "comment": "Magic System",
+      "content": "Magic in this world is powered by mana, an invisible energy that flows through all living things.",
+      "mode": "normal",
+      "alwaysActive": false,
+      "selective": false,
+      "useRegex": false,
+      "folder": ""
+    },
+    {
+      "key": "kingdom, castle",
+      "secondkey": "",
+      "insertorder": 200,
+      "comment": "The Kingdom",
+      "content": "The Kingdom of Eldoria is a prosperous nation known for its skilled mages and beautiful architecture.",
+      "mode": "normal",
+      "alwaysActive": false,
+      "selective": false,
+      "useRegex": false,
+      "folder": ""
+    },
+    {
+      "key": "dragon",
+      "secondkey": "fire, beast",
+      "insertorder": 50,
+      "comment": "Dragons",
+      "content": "Dragons are ancient magical creatures that can breathe fire. They are highly intelligent and can live for thousands of years.",
+      "mode": "selective",
+      "alwaysActive": false,
+      "selective": true,
+      "useRegex": false,
+      "folder": ""
+    }
+  ]
+}
