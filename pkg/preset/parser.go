@@ -1,9 +1,11 @@
 package preset
 
 import (
+	"bytes"
 	"encoding/json"
 	"errors"
 	"fmt"
+	"reflect"
 
 	"github.com/antegral/risu-parser/pkg/common"
 	"github.com/vmihailenco/msgpack/v5"
@@ -12,6 +14,35 @@ import (
 const (
 	EncryptionKey = "risupreset"
 )
+
+// extBytes is a wrapper for handling msgpack extension types as raw bytes
+type extBytes struct {
+	data []byte
+}
+
+func (e *extBytes) MarshalMsgpack() ([]byte, error) {
+	return e.data, nil
+}
+
+func (e *extBytes) UnmarshalMsgpack(b []byte) error {
+	e.data = make([]byte, len(b))
+	copy(e.data, b)
+	return nil
+}
+
+func init() {
+	// Register extension type handlers for common JS msgpack extension types
+	// Extension type 0 is commonly used by msgpackr/msgpack-lite for Buffer/Uint8Array
+	msgpack.RegisterExtDecoder(0, extBytes{}, func(d *msgpack.Decoder, v reflect.Value, extLen int) error {
+		b := make([]byte, extLen)
+		_, err := d.Buffered().Read(b)
+		if err != nil {
+			return err
+		}
+		v.Set(reflect.ValueOf(extBytes{data: b}))
+		return nil
+	})
+}
 
 var (
 	ErrInvalidType      = errors.New("invalid type: expected 'preset'")
@@ -67,9 +98,15 @@ func parsePreset(data []byte, isRisup bool) (*BotPreset, error) {
 		return nil, fmt.Errorf("%w: %v", ErrDecryptionFailed, err)
 	}
 
-	// Step 6: MessagePack decode preset
+	// Step 6: MessagePack decode preset (with extension type handling)
 	var rawData map[string]any
-	if err := msgpack.Unmarshal(decrypted, &rawData); err != nil {
+	dec := msgpack.NewDecoder(bytes.NewReader(decrypted))
+	dec.SetCustomStructTag("json")
+	// Handle unknown extension types by returning raw bytes
+	dec.SetMapDecoder(func(d *msgpack.Decoder) (interface{}, error) {
+		return d.DecodeMap()
+	})
+	if err := dec.Decode(&rawData); err != nil {
 		return nil, fmt.Errorf("failed to decode preset: %w", err)
 	}
 
