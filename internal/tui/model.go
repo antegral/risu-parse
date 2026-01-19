@@ -3,14 +3,19 @@ package tui
 import (
 	"fmt"
 	"strings"
+	"time"
 
 	"github.com/charmbracelet/bubbles/viewport"
 	tea "github.com/charmbracelet/bubbletea"
 	"github.com/charmbracelet/lipgloss"
+	"golang.design/x/clipboard"
 
 	"github.com/antegral/risu-parser/pkg/common"
 	"github.com/antegral/risu-parser/pkg/parser"
 )
+
+// clearCopyMsgMsg is sent to clear the copy message after a delay
+type clearCopyMsgMsg struct{}
 
 // Styles
 var (
@@ -95,7 +100,8 @@ type Model struct {
 	ready          bool
 	fullViewMode   bool  // Full screen detail view mode
 	detailViewport viewport.Model
-	nerdFont       bool  // Use Nerd Font icons
+	nerdFont       bool   // Use Nerd Font icons
+	copyMessage    string // Temporary message shown after copy
 }
 
 // NewModel creates a new TUI model
@@ -137,13 +143,35 @@ func (m Model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 			switch msg.String() {
 			case "q", "esc", "v":
 				m.fullViewMode = false
+				m.copyMessage = ""
 				return m, nil
+			case "c":
+				// Copy content to clipboard
+				if m.cursor < len(m.flatNodes) {
+					node := m.flatNodes[m.cursor].Node
+					content := getClipboardContent(node)
+					if err := clipboard.Init(); err == nil {
+						clipboard.Write(clipboard.FmtText, []byte(content))
+						m.copyMessage = "✓ Copied to clipboard!"
+						return m, tea.Tick(2*time.Second, func(t time.Time) tea.Msg {
+							return clearCopyMsgMsg{}
+						})
+					} else {
+						m.copyMessage = "✗ Failed to access clipboard"
+						return m, tea.Tick(2*time.Second, func(t time.Time) tea.Msg {
+							return clearCopyMsgMsg{}
+						})
+					}
+				}
 			}
 		case tea.WindowSizeMsg:
 			m.width = msg.Width
 			m.height = msg.Height
 			m.detailViewport.Width = m.width - 4
 			m.detailViewport.Height = m.height - 4
+		case clearCopyMsgMsg:
+			m.copyMessage = ""
+			return m, nil
 		}
 		// Pass other messages to viewport for scrolling
 		var cmd tea.Cmd
@@ -373,7 +401,16 @@ func (m Model) renderFullView() string {
 	// Title bar
 	node := m.flatNodes[m.cursor].Node
 	title := titleStyle.Render(fmt.Sprintf(" 🔍 Full View: %s ", node.Key))
-	b.WriteString(title + "\n")
+	b.WriteString(title)
+
+	// Show copy message if present
+	if m.copyMessage != "" {
+		copyMsgStyle := lipgloss.NewStyle().
+			Foreground(lipgloss.Color("114")).
+			Bold(true)
+		b.WriteString(" " + copyMsgStyle.Render(m.copyMessage))
+	}
+	b.WriteString("\n")
 
 	// Viewport with content
 	viewportStyle := detailBorderStyle.Width(m.width - 4).Height(m.height - 5)
@@ -381,7 +418,7 @@ func (m Model) renderFullView() string {
 
 	// Help
 	scrollInfo := fmt.Sprintf(" %d%% ", int(m.detailViewport.ScrollPercent()*100))
-	help := helpStyle.Render("↑↓/jk: scroll • PgUp/PgDn: page • q/esc/v: back to tree")
+	help := helpStyle.Render("↑↓/jk: scroll • PgUp/PgDn: page • c: copy • q/esc/v: back to tree")
 	b.WriteString(help + infoStyle.Render(scrollInfo))
 
 	return b.String()

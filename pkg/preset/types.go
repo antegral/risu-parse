@@ -55,8 +55,8 @@ type NAISettings struct {
 
 // PresetWrapper represents the outer wrapper of encrypted preset
 type PresetWrapper struct {
-	Type          string `json:"type"`          // Should be "preset"
-	PresetVersion int    `json:"presetVersion"` // 0 or 2
-	Preset        []byte `json:"preset,omitempty"` // Version 0
-	Pres          []byte `json:"pres,omitempty"`   // Version 2
+	Type          string `msgpack:"type" json:"type"`                   // Should be "preset"
+	PresetVersion int    `msgpack:"presetVersion" json:"presetVersion"` // 0 or 2
+	Preset        []byte `msgpack:"preset,omitempty" json:"preset,omitempty"` // Version 0
+	Pres          []byte `msgpack:"pres,omitempty" json:"pres,omitempty"`     // Version 2
 }

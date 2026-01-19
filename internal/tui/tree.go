@@ -197,6 +197,50 @@ func FormatValuePreview(node *common.TreeNode, maxLines int) []string {
 	return lines
 }
 
+// getClipboardContent returns the raw value content for clipboard copying
+func getClipboardContent(node *common.TreeNode) string {
+	switch node.Type {
+	case "string":
+		return fmt.Sprintf("%v", node.Value)
+	case "binary":
+		if data, ok := node.Value.([]byte); ok {
+			var b strings.Builder
+			for i := 0; i < len(data); i += 16 {
+				for j := 0; j < 16 && i+j < len(data); j++ {
+					b.WriteString(fmt.Sprintf("%02X ", data[i+j]))
+				}
+				b.WriteString("\n")
+			}
+			return b.String()
+		}
+		return ""
+	case "object", "array":
+		var b strings.Builder
+		for i, child := range node.Children {
+			childType := GetNodeTypeIcon(child.Type)
+			b.WriteString(fmt.Sprintf("[%d] %s %s", i, childType, child.Key))
+			switch child.Type {
+			case "string":
+				s := fmt.Sprintf("%v", child.Value)
+				s = strings.ReplaceAll(s, "\n", "\\n")
+				b.WriteString(fmt.Sprintf(": \"%s\"", s))
+			case "number", "bool":
+				b.WriteString(fmt.Sprintf(": %v", child.Value))
+			case "null":
+				b.WriteString(": null")
+			case "object":
+				b.WriteString(fmt.Sprintf(" {...} (%d items)", len(child.Children)))
+			case "array":
+				b.WriteString(fmt.Sprintf(" [...] (%d items)", len(child.Children)))
+			}
+			b.WriteString("\n")
+		}
+		return b.String()
+	default:
+		return fmt.Sprintf("%v", node.Value)
+	}
+}
+
 // FormatFullValue returns the complete value without truncation for full view mode
 func FormatFullValue(node *common.TreeNode) string {
 	var b strings.Builder

@@ -1,4 +1,6 @@
 bin/
+assets/
+logs/
 
 # Exclude Claude-related files
 claudedocs/
