@@ -98,7 +98,7 @@ type Model struct {
 	viewport       viewport.Model
 	detailHeight   int
 	ready          bool
-	fullViewMode   bool  // Full screen detail view mode
+	fullViewMode   bool // Full screen detail view mode
 	detailViewport viewport.Model
 	nerdFont       bool   // Use Nerd Font icons
 	copyMessage    string // Temporary message shown after copy
@@ -236,8 +236,10 @@ func (m Model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 			// Collapse all
 			m.collapseAll(m.root)
 			m.root.Collapsed = false // Keep root expanded
-			m.updateFlatNodes()
+			m.flatNodes = FlattenTree(m.root)
 			m.cursor = 0
+			m.offset = 0
+			return m, nil
 
 		case "d":
 			// Toggle detail panel
