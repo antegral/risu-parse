@@ -197,6 +197,12 @@ func (m Model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 				if len(node.Children) > 0 {
 					node.Collapsed = !node.Collapsed
 					m.updateFlatNodes()
+				} else {
+					// Leaf node - enter full view mode
+					content := FormatFullValue(node)
+					m.detailViewport = viewport.New(m.width-4, m.height-4)
+					m.detailViewport.SetContent(content)
+					m.fullViewMode = true
 				}
 			}
 
