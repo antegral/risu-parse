@@ -1,6 +1,54 @@
 package common
 
-import "encoding/binary"
+import (
+	"encoding/binary"
+	"strings"
+	"time"
+)
+
+// timestampKeyNames contains key names that should be treated as timestamps
+var timestampKeyNames = []string{
+	"modification_date",
+	"creation_date",
+	"created_at",
+	"modified_at",
+	"updated_at",
+	"timestamp",
+	"date_created",
+	"date_modified",
+}
+
+// isTimestampKey checks if the key name indicates a timestamp field
+func isTimestampKey(key string) bool {
+	lowerKey := strings.ToLower(key)
+	for _, name := range timestampKeyNames {
+		if lowerKey == name || strings.HasSuffix(lowerKey, "_"+name) {
+			return true
+		}
+	}
+	return false
+}
+
+// formatTimestamp converts a Unix timestamp (seconds or milliseconds) to a human-readable local time string
+func formatTimestamp(value float64) string {
+	var t time.Time
+
+	// Detect if value is in seconds or milliseconds
+	// 10-digit: seconds (1000000000 to 9999999999 ~ 2001 to 2286)
+	// 13-digit: milliseconds (1000000000000 to 9999999999999)
+	if value >= 1e12 {
+		// Milliseconds
+		t = time.UnixMilli(int64(value))
+	} else if value >= 1e9 {
+		// Seconds
+		t = time.Unix(int64(value), 0)
+	} else {
+		// Not a valid timestamp range, return empty
+		return ""
+	}
+
+	return t.Local().Format("2006-01-02 15:04:05")
+}
 
 // ReadU32LE reads a little-endian uint32 from data at offset
 func ReadU32LE(data []byte, offset int) uint32 {
@@ -36,12 +84,18 @@ type ParseResult struct {
 	SourceFile string
 }
 
+// TimestampValue holds both raw and formatted timestamp values
+type TimestampValue struct {
+	Raw       float64
+	Formatted string
+}
+
 // TreeNode represents a node in the parsed data tree for TUI visualization
 type TreeNode struct {
 	Key       string
 	Value     interface{}
 	Children  []*TreeNode
-	Type      string // "object", "array", "string", "number", "bool", "binary", "null"
+	Type      string // "object", "array", "string", "number", "bool", "binary", "null", "timestamp"
 	Collapsed bool
 	Depth     int
 }
@@ -104,11 +158,33 @@ func createNodeFromValue(key string, val interface{}) *TreeNode {
 	case string:
 		return NewTreeNode(key, v, "string")
 	case float64:
+		// Check if this is a timestamp field
+		if isTimestampKey(key) {
+			formatted := formatTimestamp(v)
+			if formatted != "" {
+				// Store both original and formatted value
+				return NewTreeNode(key, TimestampValue{Raw: v, Formatted: formatted}, "timestamp")
+			}
+		}
 		return NewTreeNode(key, v, "number")
 	case int:
-		return NewTreeNode(key, float64(v), "number")
+		fv := float64(v)
+		if isTimestampKey(key) {
+			formatted := formatTimestamp(fv)
+			if formatted != "" {
+				return NewTreeNode(key, TimestampValue{Raw: fv, Formatted: formatted}, "timestamp")
+			}
+		}
+		return NewTreeNode(key, fv, "number")
 	case int64:
-		return NewTreeNode(key, float64(v), "number")
+		fv := float64(v)
+		if isTimestampKey(key) {
+			formatted := formatTimestamp(fv)
+			if formatted != "" {
+				return NewTreeNode(key, TimestampValue{Raw: fv, Formatted: formatted}, "timestamp")
+			}
+		}
+		return NewTreeNode(key, fv, "number")
 	case bool:
 		return NewTreeNode(key, v, "bool")
 	case []byte:

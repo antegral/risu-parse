@@ -78,6 +78,12 @@ func RenderNode(node *common.TreeNode, selected bool, width int) string {
 		valueStr = fmt.Sprintf(`"%s"`, s)
 	case "number":
 		valueStr = fmt.Sprintf("%v", node.Value)
+	case "timestamp":
+		if ts, ok := node.Value.(common.TimestampValue); ok {
+			valueStr = ts.Formatted
+		} else {
+			valueStr = fmt.Sprintf("%v", node.Value)
+		}
 	case "bool":
 		valueStr = fmt.Sprintf("%v", node.Value)
 	case "binary":
@@ -116,6 +122,8 @@ func GetNodeTypeIcon(nodeType string) string {
 		return "📝"
 	case "number":
 		return "🔢"
+	case "timestamp":
+		return "🕐"
 	case "bool":
 		return "✓"
 	case "binary":
@@ -175,6 +183,13 @@ func FormatValuePreview(node *common.TreeNode, maxLines int) []string {
 				lines = append(lines, "  ...")
 			}
 		}
+	case "timestamp":
+		if ts, ok := node.Value.(common.TimestampValue); ok {
+			lines = append(lines, fmt.Sprintf("  Formatted: %s", ts.Formatted))
+			lines = append(lines, fmt.Sprintf("  Raw value: %v", ts.Raw))
+		} else {
+			lines = append(lines, fmt.Sprintf("  %v", node.Value))
+		}
 	case "object", "array":
 		if node.Collapsed {
 			lines = append(lines, "  (Press Enter to expand)")
@@ -202,6 +217,11 @@ func getClipboardContent(node *common.TreeNode) string {
 	switch node.Type {
 	case "string":
 		return fmt.Sprintf("%v", node.Value)
+	case "timestamp":
+		if ts, ok := node.Value.(common.TimestampValue); ok {
+			return fmt.Sprintf("%s (raw: %v)", ts.Formatted, ts.Raw)
+		}
+		return fmt.Sprintf("%v", node.Value)
 	case "binary":
 		if data, ok := node.Value.([]byte); ok {
 			var b strings.Builder
@@ -224,6 +244,12 @@ func getClipboardContent(node *common.TreeNode) string {
 				s := fmt.Sprintf("%v", child.Value)
 				s = strings.ReplaceAll(s, "\n", "\\n")
 				b.WriteString(fmt.Sprintf(": \"%s\"", s))
+			case "timestamp":
+				if ts, ok := child.Value.(common.TimestampValue); ok {
+					b.WriteString(fmt.Sprintf(": %s", ts.Formatted))
+				} else {
+					b.WriteString(fmt.Sprintf(": %v", child.Value))
+				}
 			case "number", "bool":
 				b.WriteString(fmt.Sprintf(": %v", child.Value))
 			case "null":
@@ -261,6 +287,13 @@ func FormatFullValue(node *common.TreeNode) string {
 	case "string":
 		s := fmt.Sprintf("%v", node.Value)
 		b.WriteString(s)
+	case "timestamp":
+		if ts, ok := node.Value.(common.TimestampValue); ok {
+			b.WriteString(fmt.Sprintf("Formatted: %s\n", ts.Formatted))
+			b.WriteString(fmt.Sprintf("Raw value: %v\n", ts.Raw))
+		} else {
+			b.WriteString(fmt.Sprintf("%v", node.Value))
+		}
 	case "binary":
 		if data, ok := node.Value.([]byte); ok {
 			b.WriteString(fmt.Sprintf("Size: %d bytes\n\n", len(data)))
@@ -306,6 +339,12 @@ func FormatFullValue(node *common.TreeNode) string {
 				}
 				s = strings.ReplaceAll(s, "\n", "\\n")
 				b.WriteString(fmt.Sprintf(": \"%s\"", s))
+			case "timestamp":
+				if ts, ok := child.Value.(common.TimestampValue); ok {
+					b.WriteString(fmt.Sprintf(": %s", ts.Formatted))
+				} else {
+					b.WriteString(fmt.Sprintf(": %v", child.Value))
+				}
 			case "number", "bool":
 				b.WriteString(fmt.Sprintf(": %v", child.Value))
 			case "null":
