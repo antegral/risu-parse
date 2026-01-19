@@ -2,13 +2,14 @@ package tui
 
 import (
 	"fmt"
+	"os"
 	"strings"
 	"time"
 
+	"github.com/aymanbagabas/go-osc52/v2"
 	"github.com/charmbracelet/bubbles/viewport"
 	tea "github.com/charmbracelet/bubbletea"
 	"github.com/charmbracelet/lipgloss"
-	"golang.design/x/clipboard"
 
 	"github.com/antegral/risu-parser/pkg/common"
 	"github.com/antegral/risu-parser/pkg/parser"
@@ -146,22 +147,15 @@ func (m Model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 				m.copyMessage = ""
 				return m, nil
 			case "c":
-				// Copy content to clipboard
+				// Copy content to clipboard via OSC 52
 				if m.cursor < len(m.flatNodes) {
 					node := m.flatNodes[m.cursor].Node
 					content := getClipboardContent(node)
-					if err := clipboard.Init(); err == nil {
-						clipboard.Write(clipboard.FmtText, []byte(content))
-						m.copyMessage = "✓ Copied to clipboard!"
-						return m, tea.Tick(2*time.Second, func(t time.Time) tea.Msg {
-							return clearCopyMsgMsg{}
-						})
-					} else {
-						m.copyMessage = "✗ Failed to access clipboard"
-						return m, tea.Tick(2*time.Second, func(t time.Time) tea.Msg {
-							return clearCopyMsgMsg{}
-						})
-					}
+					osc52.New(content).WriteTo(os.Stderr)
+					m.copyMessage = "✓ Copied to clipboard!"
+					return m, tea.Tick(2*time.Second, func(t time.Time) tea.Msg {
+						return clearCopyMsgMsg{}
+					})
 				}
 			}
 		case tea.WindowSizeMsg:
