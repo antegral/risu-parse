@@ -6,6 +6,7 @@ import (
 	"os"
 
 	"github.com/antegral/risu-parser/internal/tui"
+	"github.com/antegral/risu-parser/pkg/common"
 	"github.com/antegral/risu-parser/pkg/parser"
 )
 
@@ -16,6 +17,7 @@ func main() {
 	password := flag.String("password", "", "Password for encrypted cards")
 	showVersion := flag.Bool("version", false, "Show version")
 	nerdFont := flag.Bool("nerd-font", false, "Use Nerd Font icons for type indicators")
+	pathFlag := flag.String("p", "", "Extract field path (e.g., data.name or data.items[0])")
 	flag.Parse()
 
 	if *showVersion {
@@ -42,6 +44,17 @@ func main() {
 			}
 		}
 		os.Exit(1)
+	}
+
+	// If -p flag is set, extract and print the value
+	if *pathFlag != "" {
+		value, err := common.ExtractPath(result.RawData, *pathFlag)
+		if err != nil {
+			fmt.Fprintf(os.Stderr, "Error: %v\n", err)
+			os.Exit(1)
+		}
+		fmt.Println(common.FormatValue(value))
+		os.Exit(0)
 	}
 
 	// Run TUI
