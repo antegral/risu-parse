@@ -52,10 +52,10 @@ func main() {
 }
 
 func printUsage() {
-	fmt.Println(`RisuAI File Parser - Parse and visualize RisuAI file formats
+	fmt.Printf(`RisuAI File Parser - Parse and visualize RisuAI file formats
 
 Usage:
-    risu-parse [options] <file>
+    %s [options] <file>
 
 Supported formats:
     .risum        - RisuModule (lorebook, regex, triggers)
@@ -66,7 +66,7 @@ Supported formats:
     .png          - PNG character card (tEXt chunks)
     .json         - JSON character card / preset
 
-Options:`)
+Options:`, os.Args[0])
 	flag.PrintDefaults()
 	fmt.Println(`
 Controls:
