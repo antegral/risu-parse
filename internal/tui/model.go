@@ -163,6 +163,13 @@ func (m Model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 			m.height = msg.Height
 			m.detailViewport.Width = m.width - 4
 			m.detailViewport.Height = m.height - 4
+			// Re-wrap content for new terminal width to fix scroll calculation
+			if m.cursor < len(m.flatNodes) {
+				node := m.flatNodes[m.cursor].Node
+				content := FormatFullValue(node)
+				wrappedContent := wrapContent(content, m.width-6)
+				m.detailViewport.SetContent(wrappedContent)
+			}
 		case clearCopyMsgMsg:
 			m.copyMessage = ""
 			return m, nil
@@ -200,8 +207,11 @@ func (m Model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 				} else {
 					// Leaf node - enter full view mode
 					content := FormatFullValue(node)
+					// Wrap content to viewport width for correct scroll calculation
+					// viewport width (m.width-4) minus border (2) = m.width-6
+					wrappedContent := wrapContent(content, m.width-6)
 					m.detailViewport = viewport.New(m.width-4, m.height-4)
-					m.detailViewport.SetContent(content)
+					m.detailViewport.SetContent(wrappedContent)
 					m.fullViewMode = true
 				}
 			}
@@ -250,8 +260,11 @@ func (m Model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 			if m.cursor < len(m.flatNodes) {
 				node := m.flatNodes[m.cursor].Node
 				content := FormatFullValue(node)
+				// Wrap content to viewport width for correct scroll calculation
+				// viewport width (m.width-4) minus border (2) = m.width-6
+				wrappedContent := wrapContent(content, m.width-6)
 				m.detailViewport = viewport.New(m.width-4, m.height-4)
-				m.detailViewport.SetContent(content)
+				m.detailViewport.SetContent(wrappedContent)
 				m.fullViewMode = true
 			}
 
@@ -332,6 +345,15 @@ func (m *Model) collapseAll(node *common.TreeNode) {
 	for _, child := range node.Children {
 		m.collapseAll(child)
 	}
+}
+
+// wrapContent wraps text content to fit within the specified width
+// This ensures the viewport calculates correct line count for scrolling
+func wrapContent(content string, width int) string {
+	if width <= 0 {
+		return content
+	}
+	return lipgloss.NewStyle().Width(width).Render(content)
 }
 
 // View renders the UI
@@ -415,7 +437,8 @@ func (m Model) renderFullView() string {
 	b.WriteString("\n")
 
 	// Viewport with content
-	viewportStyle := detailBorderStyle.Width(m.width - 4).Height(m.height - 5)
+	// Height must match viewport.Height (m.height-4) for correct scroll calculation
+	viewportStyle := detailBorderStyle.Width(m.width - 4).Height(m.height - 4)
 	b.WriteString(viewportStyle.Render(m.detailViewport.View()) + "\n")
 
 	// Help
