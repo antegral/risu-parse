@@ -2,6 +2,7 @@ package common
 
 import (
 	"encoding/binary"
+	"sort"
 	"strings"
 	"time"
 )
@@ -127,7 +128,15 @@ func BuildTreeFromMap(data map[string]interface{}, rootName string) *TreeNode {
 func buildTreeRecursive(parent *TreeNode, data interface{}) {
 	switch v := data.(type) {
 	case map[string]interface{}:
-		for key, val := range v {
+		// Sort keys for consistent ordering
+		keys := make([]string, 0, len(v))
+		for key := range v {
+			keys = append(keys, key)
+		}
+		sort.Strings(keys)
+
+		for _, key := range keys {
+			val := v[key]
 			child := createNodeFromValue(key, val)
 			parent.AddChild(child)
 			if child.Type == "object" || child.Type == "array" {
